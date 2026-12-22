@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كاشف رسائل التصيد الاحتيالي</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#0e191b; --surface:#162427; --ink:#e5efee; --muted:#9bb2b4; --line:#2a3d40;
+  --accent:#4fb7ba; --on-accent:#08191a;
+  --safe:#6fcf97; --safe-bg:#183024;
+  --warn:#f2c14e; --warn-bg:#35290d;
+  --bad:#ff8a80; --bad-bg:#3a1b19;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif;line-height:1.75;font-size:16px}
+main{max-width:680px;margin:0 auto;padding:28px 18px 40px}
+h1{font-size:1.7rem;margin:0 0 6px}
+.lead{margin:0 0 22px;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+label{display:block;font-weight:500;margin-bottom:8px}
+textarea{width:100%;min-height:150px;resize:vertical;border:1px solid var(--line);border-radius:10px;
+  padding:12px;font:inherit;color:var(--ink);background:var(--bg)}
+textarea:focus,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.samples{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;align-items:center}
+.samples span{color:var(--muted);font-size:.9rem}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;
+  padding:4px 12px;font:inherit;font-size:.9rem;cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+.actions{display:flex;gap:10px;margin-top:14px}
+.primary{flex:1;border:0;border-radius:10px;background:var(--accent);color:var(--on-accent);
+  font:inherit;font-weight:700;padding:11px 16px;cursor:pointer}
+.ghost{border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);
+  font:inherit;padding:11px 16px;cursor:pointer}
+.result{margin-top:22px}
+.verdict{border-radius:14px;padding:18px;display:flex;align-items:center;gap:16px}
+.verdict.safe{background:var(--safe-bg);color:var(--safe)}
+.verdict.suspicious{background:var(--warn-bg);color:var(--warn)}
+.verdict.dangerous{background:var(--bad-bg);color:var(--bad)}
+.score{font-size:2.6rem;font-weight:700;line-height:1;white-space:nowrap}
+.score small{font-size:1rem;font-weight:400;opacity:.8}
+.verdict h2{margin:0;font-size:1.3rem}
+.bar{height:10px;border-radius:99px;background:var(--line);margin:18px 0 6px;overflow:hidden}
+.fill{height:100%;border-radius:99px}
+.fill.safe{background:var(--safe)}
+.fill.suspicious{background:var(--warn)}
+.fill.dangerous{background:var(--bad)}
+h3{font-size:1.05rem;margin:18px 0 8px}
+ul.reasons{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.reasons li{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.empty{color:var(--muted)}
+.note{color:var(--muted);font-size:.85rem;margin-top:22px}
+</style>
+</head>
+<body>
+<main>
+  <h1>كاشف رسائل التصيد الاحتيالي</h1>
+  <p class="lead">الصقي الرسالة المشكوك فيها، وبنعطيك درجة الخطورة وأسبابها.</p>
+
+  <form method="post" id="form" class="card">
+    <label for="msg">نص الرسالة</label>
+    <textarea id="msg" name="message" placeholder="مثال: عاجل: تم إيقاف حسابك، اضغط الرابط وأرسل رمز التحقق…">{{ message }}</textarea>
+
+    <div class="samples">
+      <span>جرّبي مثالاً:</span>
+      <button class="chip" type="button" data-i="0">رسالة بنك</button>
+      <button class="chip" type="button" data-i="1">جائزة</button>
+      <button class="chip" type="button" data-i="2">ساهر</button>
+      <button class="chip" type="button" data-i="3">شحن</button>
+      <button class="chip" type="button" data-i="4">رسالة عادية</button>
+    </div>
+
+    <div class="actions">
+      <button class="primary" type="submit">حلّل الرسالة</button>
+      <button class="ghost" type="button" id="clear">مسح</button>
+    </div>
+  </form>
+
+  {% if result %}
+  <section class="result">
+    <div class="verdict {{ result.level }}">
+      <div class="score">{{ result.score }}<small>/100</small></div>
+      <h2>{{ result.verdict }}</h2>
+    </div>
+    <div class="bar"><div class="fill {{ result.level }}" style="width: {{ result.score }}%"></div></div>
+
+    <h3>أسباب الدرجة</h3>
+    <ul class="reasons">
+      {% for reason in result.reasons %}
+        <li>{{ reason }}</li>
+      {% else %}
+        <li class="empty">لم تُرصد أي مؤشرات.</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <p class="note">الأداة تعتمد على قواعد ثابتة، فقد تفوتها رسالة بصياغة جديدة وقد تنبّه على رسالة سليمة. لا تعتبريها حكماً نهائياً، وإذا شككتِ في رسالة تواصلي مع الجهة عبر قناتها الرسمية.</p>
+</main>
+
+<script>
+var SAMPLES = [
+  "عاجل: تم إيقاف حسابك في الراجحي. حدّث بياناتك وأرسل رمز التحقق خلال 24 ساعة http://alrajhi-secure-login.xyz/verify",
+  "مبروك! ربحت جائزة 50000 ريال. اضغط هنا https://bit.ly/3xYzAbC",
+  "ساهر: لديك مخالفة مرورية غير مسددة. سدّد الآن لتجنب الغرامة https://saher-pay.top/pay",
+  "شحنتك تعذر توصيلها ادفع الرسوم http://smsa-track.click/ABC",
+  "مرحباً، اجتماع الفريق غداً الساعة 10 صباحاً في القاعة الرئيسية."
+];
+var box = document.getElementById("msg");
+var chips = document.querySelectorAll(".chip");
+for (var i = 0; i < chips.length; i++) {
+  chips[i].addEventListener("click", function () {
+    box.value = SAMPLES[this.dataset.i];
+    document.getElementById("form").submit();
+  });
+}
+document.getElementById("clear").addEventListener("click", function () {
+  window.location.href = "/";
+});
+</script>
+</body>
+</html>
